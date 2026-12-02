@@ -20,7 +20,7 @@ export type Tool = {
   screenshots: { src: string; thumb: string; thumbWide: string; caption: string; width: number; height: number }[];
 };
 
-const repo = 'https://github.com/TshyGO/resume-form-assistant-plugin';
+const repo = 'https://github.com/ptjworks/resume-form-assistant-plugin';
 export const tools: Tool[] = [
   {
     slug: 'wangshen-kuaitian',
