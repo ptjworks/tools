@@ -43,3 +43,13 @@ API 有网络和匿名请求限额；查询超时、失败或分页不完整时�
 原始收款图片不应重绘或裁切；页面用 CSS 窗口展示完整二维码并额外保留白边，下载仍提供完整原图。
 更换图片时还需重新核对码区坐标 `x/y/size`，避免截断码区或引入海报背景。
 上线前请使用对应 App 实际扫码，确认收款人正确。请勿使用示例收款信息。
+
+### 网申快填岗位库版本清单
+
+正式岗位包上传到数据仓库后，将对应的 `latest.json` 下载到本地。在官网仓库运行：
+
+```sh
+node scripts/stage-jobs-manifest.mjs /path/to/latest.json
+```
+
+脚本通过公开 HTTPS 地址读取对应的 GitHub Release 附件，校验压缩包大小和 SHA-256，然后生成 `public/tools/wangshen-kuaitian/jobs/latest.json`。将生成的 JSON 与官网改动一起提交，由现有官网发布流程更新 `https://19991107.xyz/tools/wangshen-kuaitian/jobs/latest.json`。已有清单在附件失败时继续使用。内测可在构建后使用 `--preview`，它只读取本机测试附件，并写入本地构建目录 `dist/`。
