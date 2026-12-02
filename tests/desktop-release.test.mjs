@@ -36,15 +36,23 @@ test('accepts migrated release and asset URLs while keeping strict repository bo
   assert.equal(selectedLegacy.mac.url, legacy.assets[1].browser_download_url);
   assert.equal(selectedLegacy.plugin.url, legacy.assets[2].browser_download_url);
 
-  for (const wrong of [
-    'https://github.com/ptjworks-other/resume-form-assistant-plugin/releases/tag/desktop-v0.4.5',
-    'https://github.com/ptjworks/resume-form-assistant-plugin-fork/releases/tag/desktop-v0.4.5',
-    'https://user:pass@github.com/ptjworks/resume-form-assistant-plugin/releases/tag/desktop-v0.4.5',
-    'https://github.com/ptjworks/resume-form-assistant-plugin/releases/tag/../../other',
-  ]) assert.throws(() => selectDesktopRelease([{ ...canonical, html_url: wrong }]));
-  const inconsistent = structuredClone(canonical);
-  inconsistent.assets[0].browser_download_url = `${legacyRepository}/releases/download/desktop-v0.4.5/${inconsistent.assets[0].name}`;
-  assert.equal(selectDesktopRelease([inconsistent]).windows, null);
+  // Near-misses of an accepted base: another owner, another repository, embedded credentials and a
+  // traversal out of the releases path. The page match is exact, so every accepted base rejects all four.
+  for (const base of [repository, legacyRepository]) {
+    const [, owner, repo] = new URL(base).pathname.split('/');
+    for (const wrong of [
+      `https://github.com/${owner}-other/${repo}/releases/tag/desktop-v0.4.5`,
+      `https://github.com/${owner}/${repo}-fork/releases/tag/desktop-v0.4.5`,
+      `https://user:pass@github.com/${owner}/${repo}/releases/tag/desktop-v0.4.5`,
+      `${base}/releases/tag/../../other`,
+    ]) assert.throws(() => selectDesktopRelease([{ ...canonical, html_url: wrong }]), /发布页地址不符合预期/, wrong);
+  }
+  // An asset must come from the same base as its own release page, in either direction.
+  for (const [pageBase, assetBase] of [[repository, legacyRepository], [legacyRepository, repository]]) {
+    const mixed = release('0.4.5', '0.4.5', pageBase);
+    mixed.assets[0].browser_download_url = `${assetBase}/releases/download/desktop-v0.4.5/${mixed.assets[0].name}`;
+    assert.equal(selectDesktopRelease([mixed]).windows, null);
+  }
 });
 
 test('numeric version selection excludes plugin releases, draft, beta and malformed tags', () => {
