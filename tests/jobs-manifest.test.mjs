@@ -10,7 +10,7 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 
-test("the social manifest is staged separately from the campus and internship manifest", async t => {
+test("a verified package with social jobs replaces the previous manifest at the same URL", async t => {
   const root = await mkdtemp(join(tmpdir(), "jobs-manifests-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const scripts = join(root, "scripts");
@@ -27,8 +27,8 @@ test("the social manifest is staged separately from the campus and internship ma
   await new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
   t.after(() => new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve())));
 
-  const base = join(root, "dist", "tools", "wangshen-kuaitian", "jobs");
-  const expected = [];
+  const liveManifest = join(root, "dist", "tools", "wangshen-kuaitian", "jobs", "latest.json");
+  let current;
   for (const [index, payload] of payloads.entries()) {
     const schema_version = index + 2;
     const sha256 = createHash("sha256").update(payload).digest("hex");
@@ -43,8 +43,11 @@ test("the social manifest is staged separately from the campus and internship ma
     const fixture = join(root, `v${schema_version}.json`);
     await writeFile(fixture, JSON.stringify(manifest));
     await run(process.execPath, [script, fixture, "--preview"]);
-    expected.push(manifest);
+    assert.deepEqual(JSON.parse(await readFile(liveManifest, "utf8")), manifest);
+    current = manifest;
   }
-  assert.deepEqual(JSON.parse(await readFile(join(base, "latest.json"), "utf8")), expected[0]);
-  assert.deepEqual(JSON.parse(await readFile(join(base, "v3", "latest.json"), "utf8")), expected[1]);
+  const badManifest = join(root, "bad.json");
+  await writeFile(badManifest, JSON.stringify({ ...current, size_bytes: current.size_bytes + 1 }));
+  await assert.rejects(run(process.execPath, [script, badManifest, "--preview"]), /integrity check failed/);
+  assert.deepEqual(JSON.parse(await readFile(liveManifest, "utf8")), current);
 });

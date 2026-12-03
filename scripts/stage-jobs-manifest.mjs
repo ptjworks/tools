@@ -59,8 +59,7 @@ async function stage(manifestPath, preview) {
   }
 
   const root = preview ? "../dist" : "../public";
-  const catalog = schema_version === 3 ? "jobs/v3" : "jobs";
-  const destination = fileURLToPath(new URL(`${root}/tools/wangshen-kuaitian/${catalog}/latest.json`, import.meta.url));
+  const destination = fileURLToPath(new URL(`${root}/tools/wangshen-kuaitian/jobs/latest.json`, import.meta.url));
   await mkdir(dirname(destination), { recursive: true });
   const pending = destination + `.${process.pid}.tmp`;
   await writeFile(pending, JSON.stringify({schema_version, version, source_as_of, download_url, size_bytes, sha256}, null, 2) + "\n", { flag: "wx" });
