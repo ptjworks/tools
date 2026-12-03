@@ -52,4 +52,9 @@ API 有网络和匿名请求限额；查询超时、失败或分页不完整时�
 node scripts/stage-jobs-manifest.mjs /path/to/latest.json
 ```
 
-脚本通过公开 HTTPS 地址读取对应的 GitHub Release 附件，校验压缩包大小和 SHA-256，然后生成 `public/tools/wangshen-kuaitian/jobs/latest.json`。将生成的 JSON 与官网改动一起提交，由现有官网发布流程更新 `https://19991107.xyz/tools/wangshen-kuaitian/jobs/latest.json`。已有清单在附件失败时继续使用。内测可在构建后使用 `--preview`，它只读取本机测试附件，并写入本地构建目录 `dist/`。
+脚本从公开 HTTPS 地址读取 GitHub Release 附件，校验压缩包大小和 SHA-256，再按包格式生成对应的清单：
+
+- v2（校招、实习）使用 `/tools/wangshen-kuaitian/jobs/latest.json`。
+- v3（校招、实习、社招）使用 `/tools/wangshen-kuaitian/jobs/v3/latest.json`。
+
+清单写入 `public/` 下对应路径，随现有官网流程部署。附件校验失败时继续使用已部署的清单。内测可在构建后使用 `--preview`，从本机读取测试附件并写入 `dist/` 的对应路径。

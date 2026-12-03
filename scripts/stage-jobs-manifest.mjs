@@ -33,7 +33,7 @@ async function fetchPackage(url, preview) {
 async function stage(manifestPath, preview) {
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
   const {schema_version, version, source_as_of, download_url, size_bytes, sha256} = manifest;
-  if ((schema_version !== 2 && !(preview && schema_version === 1)) ||
+  if ((schema_version !== 2 && schema_version !== 3 && !(preview && schema_version === 1)) ||
       !/^[a-f0-9]{64}$/.test(sha256) || version !== sha256.slice(0, 20) ||
       typeof source_as_of !== "string" || !Number.isFinite(Date.parse(source_as_of)) ||
       !Number.isSafeInteger(size_bytes) || size_bytes < 1 || size_bytes > maxPackageBytes) {
@@ -59,7 +59,8 @@ async function stage(manifestPath, preview) {
   }
 
   const root = preview ? "../dist" : "../public";
-  const destination = fileURLToPath(new URL(`${root}/tools/wangshen-kuaitian/jobs/latest.json`, import.meta.url));
+  const catalog = schema_version === 3 ? "jobs/v3" : "jobs";
+  const destination = fileURLToPath(new URL(`${root}/tools/wangshen-kuaitian/${catalog}/latest.json`, import.meta.url));
   await mkdir(dirname(destination), { recursive: true });
   const pending = destination + `.${process.pid}.tmp`;
   await writeFile(pending, JSON.stringify({schema_version, version, source_as_of, download_url, size_bytes, sha256}, null, 2) + "\n", { flag: "wx" });
