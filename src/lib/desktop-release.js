@@ -1,5 +1,5 @@
-export const repository = 'https://github.com/TshyGO/resume-form-assistant-plugin';
-const repositories = [repository, 'https://github.com/ptjworks/resume-form-assistant-plugin'];
+export const repository = 'https://github.com/ptjworks/resume-form-assistant-plugin';
+const repositories = [repository, 'https://github.com/TshyGO/resume-form-assistant-plugin'];
 const api = 'https://api.github.com/repositories/1217054301/releases';
 const versionPattern = '(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)';
 const desktopTag = new RegExp(`^desktop-v${versionPattern}$`);

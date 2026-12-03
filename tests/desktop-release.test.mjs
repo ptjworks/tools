@@ -2,38 +2,57 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { repository, selectDesktopRelease, loadDesktopRelease } from '../src/lib/desktop-release.js';
 
-function release(version, pluginVersion = version) {
+const legacyRepository = 'https://github.com/TshyGO/resume-form-assistant-plugin';
+
+function release(version, pluginVersion = version, base = repository) {
   const tag = `desktop-v${version}`;
   return {
     tag_name: tag, draft: false, prerelease: false,
-    html_url: `${repository}/releases/tag/${tag}`,
+    html_url: `${base}/releases/tag/${tag}`,
     assets: [
       `wangshen-kuaitian_${version}_x64-setup.exe`,
       `wangshen-kuaitian_${version}_aarch64.dmg`,
       `wangshen-kuaitian-plugin-${pluginVersion}.zip`,
-    ].map(name => ({ name, state: 'uploaded', size: 100, browser_download_url: `${repository}/releases/download/${tag}/${name}` })),
+    ].map(name => ({ name, state: 'uploaded', size: 100, browser_download_url: `${base}/releases/download/${tag}/${name}` })),
   };
 }
 
 test('accepts migrated release and asset URLs while keeping strict repository boundaries', () => {
-  const migrated = release('0.4.5');
-  migrated.html_url = migrated.html_url.replace('/TshyGO/', '/ptjworks/');
-  for (const asset of migrated.assets) asset.browser_download_url = asset.browser_download_url.replace('/TshyGO/', '/ptjworks/');
-  const selected = selectDesktopRelease([release('0.4.4'), migrated]);
+  const canonical = release('0.4.5');
+  const legacy = release('0.4.4', '0.4.4', legacyRepository);
+  const selected = selectDesktopRelease([legacy, canonical]);
   assert.equal(selected.version, '0.4.5');
-  assert.equal(selected.url, migrated.html_url);
-  assert.equal(selected.windows.url, migrated.assets[0].browser_download_url);
-  assert.equal(selected.mac.url, migrated.assets[1].browser_download_url);
-  assert.equal(selected.plugin.url, migrated.assets[2].browser_download_url);
-  for (const wrong of [
-    'https://github.com/ptjworks-other/resume-form-assistant-plugin/releases/tag/desktop-v0.4.5',
-    'https://github.com/ptjworks/resume-form-assistant-plugin-fork/releases/tag/desktop-v0.4.5',
-    'https://user:pass@github.com/ptjworks/resume-form-assistant-plugin/releases/tag/desktop-v0.4.5',
-    'https://github.com/ptjworks/resume-form-assistant-plugin/releases/tag/../../other',
-  ]) assert.throws(() => selectDesktopRelease([{ ...migrated, html_url: wrong }]));
-  const inconsistent = structuredClone(migrated);
-  inconsistent.assets[0].browser_download_url = inconsistent.assets[0].browser_download_url.replace('/ptjworks/', '/TshyGO/');
-  assert.equal(selectDesktopRelease([inconsistent]).windows, null);
+  assert.equal(selected.url, canonical.html_url);
+  assert.match(selected.url, /^https:\/\/github\.com\/ptjworks\/resume-form-assistant-plugin\//);
+  assert.equal(selected.windows.url, canonical.assets[0].browser_download_url);
+  assert.equal(selected.mac.url, canonical.assets[1].browser_download_url);
+  assert.equal(selected.plugin.url, canonical.assets[2].browser_download_url);
+
+  const selectedLegacy = selectDesktopRelease([legacy]);
+  assert.equal(selectedLegacy.version, '0.4.4');
+  assert.equal(selectedLegacy.url, legacy.html_url);
+  assert.match(selectedLegacy.url, /^https:\/\/github\.com\/TshyGO\/resume-form-assistant-plugin\//);
+  assert.equal(selectedLegacy.windows.url, legacy.assets[0].browser_download_url);
+  assert.equal(selectedLegacy.mac.url, legacy.assets[1].browser_download_url);
+  assert.equal(selectedLegacy.plugin.url, legacy.assets[2].browser_download_url);
+
+  // Near-misses of an accepted base: another owner, another repository, embedded credentials and a
+  // traversal out of the releases path. The page match is exact, so every accepted base rejects all four.
+  for (const base of [repository, legacyRepository]) {
+    const [, owner, repo] = new URL(base).pathname.split('/');
+    for (const wrong of [
+      `https://github.com/${owner}-other/${repo}/releases/tag/desktop-v0.4.5`,
+      `https://github.com/${owner}/${repo}-fork/releases/tag/desktop-v0.4.5`,
+      `https://user:pass@github.com/${owner}/${repo}/releases/tag/desktop-v0.4.5`,
+      `${base}/releases/tag/../../other`,
+    ]) assert.throws(() => selectDesktopRelease([{ ...canonical, html_url: wrong }]), /发布页地址不符合预期/, wrong);
+  }
+  // An asset must come from the same base as its own release page, in either direction.
+  for (const [pageBase, assetBase] of [[repository, legacyRepository], [legacyRepository, repository]]) {
+    const mixed = release('0.4.5', '0.4.5', pageBase);
+    mixed.assets[0].browser_download_url = `${assetBase}/releases/download/desktop-v0.4.5/${mixed.assets[0].name}`;
+    assert.equal(selectDesktopRelease([mixed]).windows, null);
+  }
 });
 
 test('numeric version selection excludes plugin releases, draft, beta and malformed tags', () => {
