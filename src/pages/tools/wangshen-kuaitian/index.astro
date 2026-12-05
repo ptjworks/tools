@@ -11,7 +11,7 @@ const installDoc = `${links.source}/blob/main/docs/desktop-mvp/install-and-updat
 
 <BaseLayout
   title="网申快填｜PeterKit"
-  description="网申快填：桌面程序 + Chrome / Edge 插件。在浏览器侧边栏一键 AI 填写网申表单，在桌面程序里管理多套简历和投递记录。免费开源。"
+  description="网申快填：桌面程序 + Chrome / Edge 插件。在浏览器侧边栏一键 AI 填写网申表单，在桌面程序里管理多套简历和投递记录。个人使用完全免费。"
 >
   <header class="site-header">
     <a class="brand" href="/">
@@ -36,7 +36,7 @@ const installDoc = `${links.source}/blob/main/docs/desktop-mvp/install-and-updat
         <img class="tool-icon tool-icon--lg" src={tool.icon} alt="" width="40" height="40" />
         {tool.name}
       </h1>
-      <p class="tool-head__desc">桌面程序保存简历、「我的信息」和 AI 设置，管理投递记录；浏览器插件在网申页面的侧边栏里一键 AI 填写。免费开源，AI 功能需自备 OpenAI 兼容接口。</p>
+      <p class="tool-head__desc">桌面程序保存简历、「我的信息」和 AI 设置，管理投递记录；浏览器插件在网申页面的侧边栏里一键 AI 填写。个人使用完全免费，AI 功能需自备 OpenAI 兼容接口。</p>
       <div class="tool-head__actions">
         <a class="button button--primary" href={links.primary.href} target="_blank" rel="noreferrer">{links.primary.label} ↗</a>
         <SupportButton />
@@ -170,7 +170,7 @@ const installDoc = `${links.source}/blob/main/docs/desktop-mvp/install-and-updat
     <section aria-labelledby="notes-h">
       <h2 id="notes-h">注意事项</h2>
       <ul class="note-list">
-        <li>免费开源，源码见 <a href={links.source} target="_blank" rel="noreferrer">GitHub</a>。</li>
+        <li>个人使用完全免费，源码在 <a href={links.source} target="_blank" rel="noreferrer">GitHub</a> 上公开。</li>
         <li>日期、学历、证件类型、城市、级联下拉和多段经历最容易填错，提交前请核对。</li>
         <li>在群里或 Issue 里提问时，请勿发送 API Key、身份证号、手机号，截图请打码。</li>
       </ul>
@@ -185,7 +185,7 @@ const installDoc = `${links.source}/blob/main/docs/desktop-mvp/install-and-updat
   </main>
 
   <footer class="site-footer">
-    <span>MIT · 开源</span>
+    <span>个人免费 · 源码公开</span>
     <nav>
       <a href="/support/">支持开发</a>
       <a href={tool.faqPath}>常见问题</a>
