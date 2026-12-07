@@ -46,10 +46,14 @@ API 有网络和匿名请求限额；查询超时、失败或分页不完整时�
 
 ### 网申快填岗位库版本清单
 
-正式岗位包上传到数据仓库后，将对应的 `latest.json` 下载到本地。在官网仓库运行：
+数据仓库发布正式岗位包后会触发 **Sync jobs catalog**。工作流读取当前正式版本，通过现有脚本重新校验包大小和 SHA-256，有变更时只提交官网版本清单。Cloudflare Pages 部署后，工作流会从客户端使用的公开地址读回清单并核对内容。
+
+需要补同步时，在 Actions 中手动运行 **Sync jobs catalog** 即可。若上次部署失败且清单已提交，可以重跑失败的任务，或在手动运行时勾选 **Retry Cloudflare deployment when the manifest is already committed**。
+
+内测时可使用本机的岗位包清单：
 
 ```sh
-node scripts/stage-jobs-manifest.mjs /path/to/latest.json
+node scripts/stage-jobs-manifest.mjs /path/to/latest.json --preview
 ```
 
-脚本通过公开 HTTPS 地址读取对应的 GitHub Release 附件，校验压缩包大小和 SHA-256，然后生成 `public/tools/wangshen-kuaitian/jobs/latest.json`。将生成的 JSON 与官网改动一起提交，由现有官网发布流程更新 `https://19991107.xyz/tools/wangshen-kuaitian/jobs/latest.json`。已有清单在附件失败时继续使用。内测可在构建后使用 `--preview`，它只读取本机测试附件，并写入本地构建目录 `dist/`。
+内测命令在构建后运行，只读取本机测试附件，并写入本地构建目录 `dist/`。

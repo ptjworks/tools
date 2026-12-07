@@ -1,0 +1,98 @@
+name: Sync jobs catalog
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Published tag from the notification (optional for manual sync)
+        type: string
+      redeploy:
+        description: Retry Cloudflare deployment when the manifest is already committed
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-jobs-catalog
+  queue: max
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SITE_MANIFEST: https://19991107.xyz/tools/wangshen-kuaitian/jobs/latest.json
+      REPO_MANIFEST: public/tools/wangshen-kuaitian/jobs/latest.json
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Fetch and verify the current public catalog
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          data_repo=ptjworks/resume-jobs-data
+          tag=$(curl -fsS --retry 3 --max-time 20 "https://api.github.com/repos/$data_repo/releases/latest" |
+            jq -er .tag_name)
+          [[ "$tag" =~ ^jobs-[0-9a-f]{20}$ ]]
+          [[ -z "$RELEASE_TAG" || "$RELEASE_TAG" =~ ^jobs-[0-9a-f]{20}$ ]]
+          echo "Notification: ${RELEASE_TAG:-manual}. Current release: $tag."
+          manifest="$RUNNER_TEMP/jobs-latest.json"
+          curl -fsSL --retry 3 --max-time 30 \
+            "https://github.com/$data_repo/releases/download/$tag/latest.json" -o "$manifest"
+          jq -e --arg tag "$tag" '.version == ($tag | ltrimstr("jobs-"))' "$manifest" >/dev/null
+          current_at=$(date -u -d "$(jq -er .source_as_of "$REPO_MANIFEST")" +%s)
+          next_at=$(date -u -d "$(jq -er .source_as_of "$manifest")" +%s)
+          if (( next_at < current_at )); then
+            echo "::error::The latest release predates the site's catalog."
+            exit 1
+          fi
+          node scripts/stage-jobs-manifest.mjs "$manifest"
+
+      - name: Commit the manifest and trigger Cloudflare Pages
+        env:
+          REDEPLOY: ${{ inputs.redeploy }}
+        run: |
+          set -euo pipefail
+          version=$(jq -er .version "$REPO_MANIFEST")
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if ! git diff --quiet -- "$REPO_MANIFEST"; then
+            git add -- "$REPO_MANIFEST"
+            git commit -m "Update jobs catalog to $version"
+          elif [[ "$REDEPLOY" == true || "$GITHUB_RUN_ATTEMPT" != 1 ]]; then
+            if curl -fsS --max-time 10 "$SITE_MANIFEST" -o "$RUNNER_TEMP/live.json" &&
+               jq -eS . "$RUNNER_TEMP/live.json" > "$RUNNER_TEMP/actual.json" &&
+               cmp -s <(jq -S . "$REPO_MANIFEST") "$RUNNER_TEMP/actual.json"; then
+              echo "Catalog $version is already live."
+              exit 0
+            fi
+            git commit --allow-empty -m "Redeploy jobs catalog $version"
+          else
+            echo "Catalog $version is already committed."
+            exit 0
+          fi
+          git push origin HEAD:refs/heads/main
+
+      - name: Verify the live manifest
+        run: |
+          set -euo pipefail
+          jq -S . "$REPO_MANIFEST" > "$RUNNER_TEMP/expected.json"
+          for attempt in {1..20}; do
+            if curl -fsS --max-time 10 "$SITE_MANIFEST" -o "$RUNNER_TEMP/live.json" &&
+               jq -S . "$RUNNER_TEMP/live.json" > "$RUNNER_TEMP/actual.json" &&
+               cmp -s "$RUNNER_TEMP/expected.json" "$RUNNER_TEMP/actual.json"; then
+              echo "[Verified the live catalog]($SITE_MANIFEST)" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::The site has not served the new manifest. Re-run the workflow to retry deployment."
+          exit 1
