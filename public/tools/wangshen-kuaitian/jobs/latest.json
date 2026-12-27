@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
-  "version": "983a3ee275934b8d87e0",
-  "source_as_of": "2026-12-26T03:52:11Z",
-  "download_url": "https://github.com/ptjworks/resume-jobs-data/releases/download/jobs-983a3ee275934b8d87e0/jobs.db.gz",
-  "size_bytes": 3902083,
-  "sha256": "983a3ee275934b8d87e00b54f8a51d41c0f644c1b2350ba0e3e470dc743eb3d8"
+  "version": "b5e39d0dfdafec7db67c",
+  "source_as_of": "2026-12-27T02:12:06Z",
+  "download_url": "https://github.com/ptjworks/resume-jobs-data/releases/download/jobs-b5e39d0dfdafec7db67c/jobs.db.gz",
+  "size_bytes": 3900045,
+  "sha256": "b5e39d0dfdafec7db67cf2b6786bf4f29321ca8d026077ee7cfe18f7c84e2120"
 }
